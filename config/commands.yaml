@@ -1,0 +1,31 @@
+# Approved command allowlist.
+# Rosey NEVER runs arbitrary shell text. Agents/tools may only request a command
+# by its `id` here; the runner translates the id into this exact argv array.
+# Each command is [executable, ...args] — executed WITHOUT a shell, so no
+# globbing, piping, or injection via arguments is possible.
+
+commands:
+  lint:
+    argv: ["npm", "run", "lint"]
+    description: "Run the JS/TS linter"
+
+  test:
+    argv: ["npm", "test", "--", "--runInBand"]
+    description: "Run the JS/TS test suite"
+
+  build:
+    argv: ["npm", "run", "build"]
+    description: "Build the project"
+
+  php_test:
+    argv: ["php", "artisan", "test"]
+    description: "Run Laravel/PHPUnit tests"
+
+  composer_audit:
+    argv: ["composer", "audit"]
+    description: "Audit Composer dependencies for known vulnerabilities"
+
+# Global limits applied to every command run (see runner.ts).
+limits:
+  timeout_ms: 300000      # 5 minutes hard cap
+  max_output_bytes: 2000000  # 2 MB captured output, then truncated

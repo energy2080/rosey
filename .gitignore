@@ -1,0 +1,7 @@
+node_modules/
+dist/
+audit/logs/
+*.log
+.env
+.DS_Store
+.claude/

@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Rosey — Command Center</title>
+  <style>
+    :root {
+      --bg: #0b0f1a; --panel: #131a2b; --panel2: #1a2338; --line: #263252;
+      --text: #e7ecf6; --dim: #8a97b5; --accent: #5b8cff; --ok: #35d07f;
+      --warn: #f5b83d; --err: #ff5d6c; --idle: #55617f;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text);
+      font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    header { display: flex; align-items: center; gap: 24px; padding: 14px 20px;
+      background: linear-gradient(90deg, #101627, #0b0f1a); border-bottom: 1px solid var(--line); }
+    header h1 { font-size: 16px; margin: 0; letter-spacing: .3px; }
+    .online { color: var(--ok); font-weight: 600; }
+    .stats { margin-left: auto; display: flex; gap: 18px; color: var(--dim); font-size: 13px; }
+    .stats b { color: var(--text); }
+    main { display: grid; grid-template-columns: 1.2fr 1fr .8fr; gap: 14px;
+      padding: 14px; height: calc(100vh - 58px); }
+    .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+      display: flex; flex-direction: column; overflow: hidden; }
+    .panel h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .6px;
+      color: var(--dim); margin: 0; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+    .body { padding: 12px 14px; overflow-y: auto; flex: 1; }
+    .msg { margin-bottom: 12px; }
+    .msg .who { font-size: 11px; color: var(--dim); text-transform: uppercase; letter-spacing: .5px; }
+    .msg.you .bubble { background: var(--panel2); }
+    .msg.rosey .bubble { background: #16233f; border-left: 2px solid var(--accent); }
+    .bubble { padding: 8px 10px; border-radius: 8px; margin-top: 3px; white-space: pre-wrap; }
+    form { display: flex; gap: 8px; padding: 12px 14px; border-top: 1px solid var(--line); }
+    input[type=text] { flex: 1; background: var(--panel2); border: 1px solid var(--line);
+      color: var(--text); border-radius: 8px; padding: 10px 12px; font-size: 14px; }
+    button { background: var(--accent); color: #061024; border: 0; border-radius: 8px;
+      padding: 10px 14px; font-weight: 600; cursor: pointer; }
+    button.ghost { background: var(--panel2); color: var(--text); border: 1px solid var(--line); }
+    button.deny { background: transparent; color: var(--err); border: 1px solid var(--err); }
+    .agent { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px dashed var(--line); }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--idle); }
+    .dot.ok { background: var(--ok); } .dot.work { background: var(--warn); }
+    .kv { color: var(--dim); } .kv b { color: var(--text); }
+    pre { background: #0a0e18; border: 1px solid var(--line); border-radius: 8px;
+      padding: 10px; overflow: auto; font-size: 12px; max-height: 260px; }
+    .approve-box { padding: 12px 14px; border-top: 1px solid var(--line); background: #1c1530; display: none; }
+    .approve-box.show { display: block; }
+    .approve-actions { display: flex; gap: 8px; margin-top: 8px; }
+    .findings li { margin-bottom: 4px; }
+    .muted { color: var(--dim); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Rosey</h1>
+    <span class="online">● Online</span>
+    <div class="stats" id="stats"></div>
+  </header>
+
+  <main>
+    <!-- LEFT: conversation -->
+    <section class="panel">
+      <h2>Conversation</h2>
+      <div class="body" id="conversation">
+        <div class="msg rosey"><div class="who">Rosey</div>
+          <div class="bubble">Good day, Gary. Try: "summarize changes in rosey", "review rosey", or "run the tests for rosey".</div>
+        </div>
+      </div>
+      <div class="approve-box" id="approveBox">
+        <div id="approveText"></div>
+        <div class="approve-actions">
+          <button id="approveBtn">Approve</button>
+          <button class="deny" id="denyBtn">Deny</button>
+        </div>
+      </div>
+      <form id="cmdForm">
+        <input type="text" id="cmdInput" placeholder="Talk to Rosey…" autocomplete="off" />
+        <button type="submit">Send</button>
+      </form>
+    </section>
+
+    <!-- CENTER: current task / results -->
+    <section class="panel">
+      <h2>Current Task</h2>
+      <div class="body" id="task"><p class="muted">No task yet.</p></div>
+    </section>
+
+    <!-- RIGHT: agents + projects -->
+    <section class="panel">
+      <h2>Agents &amp; Projects</h2>
+      <div class="body">
+        <div id="agents">
+          <div class="agent"><span class="dot" id="a-repo"></span> Repository Agent</div>
+          <div class="agent"><span class="dot" id="a-review"></span> Code Review</div>
+          <div class="agent"><span class="dot" id="a-test"></span> Test Agent</div>
+          <div class="agent"><span class="dot" id="a-sec"></span> Security <span class="muted">(Phase 3)</span></div>
+          <div class="agent"><span class="dot" id="a-qa"></span> Website QA <span class="muted">(Phase 4)</span></div>
+        </div>
+        <h2 style="border:0;padding:14px 0 6px">Project Radar</h2>
+        <div id="projects" class="muted">Loading…</div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    let pendingApproval = null;
+
+    function addMsg(who, text) {
+      const wrap = $("conversation");
+      const el = document.createElement("div");
+      el.className = "msg " + who;
+      el.innerHTML = `<div class="who">${who === "you" ? "You" : "Rosey"}</div><div class="bubble"></div>`;
+      el.querySelector(".bubble").textContent = text;
+      wrap.appendChild(el);
+      wrap.scrollTop = wrap.scrollHeight;
+    }
+
+    function setDot(id, cls) { $(id).className = "dot" + (cls ? " " + cls : ""); }
+
+    function renderTask(data) {
+      const t = $("task");
+      if (!data) { t.innerHTML = '<p class="muted">No task yet.</p>'; return; }
+      if (data.kind === "review") {
+        const i = data.inspection;
+        setDot("a-repo", "ok"); setDot("a-review", "ok");
+        t.innerHTML = `
+          <p class="kv">Project <b>${i.project}</b> · branch <b>${i.currentBranch}</b></p>
+          <p class="kv">Changed files: <b>${i.changedFiles.length}</b></p>
+          <h4>Findings</h4><ul class="findings">${data.findings.map(f => `<li>${f}</li>`).join("")}</ul>
+          <h4>Recent commits</h4><pre>${i.recentCommits.join("\n") || "(none)"}</pre>`;
+      } else if (data.kind === "test") {
+        setDot("a-repo", "ok"); setDot("a-test", data.outcome.passed ? "ok" : "work");
+        const o = data.outcome;
+        t.innerHTML = `
+          <p class="kv">Project <b>${data.project}</b> · worktree branch <b>${data.branch}</b></p>
+          <p class="kv">Command <b>${o.argv.join(" ")}</b></p>
+          <p class="kv">Result <b style="color:${o.passed ? 'var(--ok)' : 'var(--err)'}">${o.passed ? "PASSED" : "FAILED"}</b>
+             · ${(o.durationMs/1000).toFixed(1)}s · exit ${o.code}</p>
+          <h4>Output</h4><pre>${(o.stdout + "\n" + o.stderr).slice(-4000) || "(no output)"}</pre>`;
+      }
+    }
+
+    async function send(text) {
+      addMsg("you", text);
+      const res = await fetch("/api/command", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text })
+      });
+      const data = await res.json();
+      if (data.error) { addMsg("rosey", "⚠ " + data.error); return; }
+      addMsg("rosey", data.speech);
+      if (data.needsApproval) {
+        pendingApproval = text;
+        $("approveText").textContent = data.speech;
+        $("approveBox").classList.add("show");
+      }
+      renderTask(data.data);
+    }
+
+    $("cmdForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const v = $("cmdInput").value.trim();
+      if (!v) return;
+      $("cmdInput").value = "";
+      send(v);
+    });
+
+    $("approveBtn").addEventListener("click", async () => {
+      $("approveBox").classList.remove("show");
+      const text = pendingApproval; pendingApproval = null;
+      addMsg("you", "✔ Approved");
+      const res = await fetch("/api/approve", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text })
+      });
+      const data = await res.json();
+      if (data.error) { addMsg("rosey", "⚠ " + data.error); return; }
+      addMsg("rosey", data.speech);
+      renderTask(data.data);
+    });
+
+    $("denyBtn").addEventListener("click", () => {
+      $("approveBox").classList.remove("show");
+      pendingApproval = null;
+      addMsg("rosey", "Understood — cancelled.");
+    });
+
+    async function loadStatus() {
+      const s = await (await fetch("/api/status")).json();
+      $("stats").innerHTML =
+        `Autonomous up to <b>L${s.maxAutonomousLevel}</b>` +
+        ` · <b>${s.projects.length}</b> project(s)`;
+      $("projects").innerHTML = s.projects.map(p =>
+        `<div class="agent"><span class="dot ok"></span> <b>${p.id}</b> <span class="muted">${p.type} · ${p.default_branch}</span></div>`
+      ).join("") || '<span class="muted">No projects registered. Edit config/projects.yaml.</span>';
+    }
+    loadStatus();
+  </script>
+</body>
+</html>

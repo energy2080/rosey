@@ -1,0 +1,21 @@
+# Permission levels — the most important design decision.
+# Every tool declares the level it requires. Rosey will refuse to run a tool
+# above `max_autonomous_level` without an explicit approval recorded via the
+# dashboard. Levels 4-6 additionally require a typed confirmation phrase.
+
+levels:
+  0: explain          # talk only, no system access
+  1: read             # read files, logs, git history
+  2: sandbox_run      # run allowlisted tests/scanners in an isolated worktree
+  3: modify_branch    # write to an isolated branch/worktree (never main)
+  4: push_or_pr       # push a branch / open a draft PR
+  5: deploy_staging   # deploy to staging
+  6: production        # any production action
+
+# Rosey may perform anything at or below this level on its own.
+# Anything above requires an approval click in the dashboard.
+max_autonomous_level: 2
+
+# Levels that additionally require a typed confirmation phrase, e.g.
+# "Approve deploying soonpay-api to staging". Plain "yes" is rejected.
+require_confirmation_phrase: [4, 5, 6]
